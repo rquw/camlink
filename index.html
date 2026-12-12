@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CamLink — Handheld camera moves for Roblox Studio</title>
+<meta name="description" content="Use your iPhone to record camera movement in Roblox Studio. Install the CamLink plugin, sign the iPhone app with iloader and record your first take.">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:24px}
+body{margin:0;color:#232831;background:#fafaf8;font:17px/1.6 system-ui,sans-serif;--blue:#2456bd;--line:#dce0e6}
+main,header,footer{width:min(92%,980px);margin:auto}
+header,footer,.logo,nav,.bar,.flex,.links,.tabs{display:flex;align-items:center;gap:20px}
+header,footer{justify-content:space-between;font-size:15px;padding:20px 0}
+header{border-bottom:1px solid var(--line)}
+footer{border-top:1px solid var(--line);color:#545c69}
+.logo{gap:9px;font-weight:700;font-size:22px;letter-spacing:-.7px}
+.logo svg{width:30px;color:var(--blue)}
+a{color:var(--blue);text-underline-offset:3px}
+header a,aside a{color:inherit;text-decoration:none}
+header a:hover,aside a:hover{color:var(--blue);text-decoration:underline}
+h1,h2,h3{line-height:1.22;letter-spacing:-.028em;margin:0 0 16px;font-weight:650}
+h1{font-size:clamp(30px,4.2vw,43px);max-width:740px;text-wrap:balance}
+h2{font-size:31px}
+h3{font-size:24px}
+p,li{color:#434c59;margin:0 0 13px}
+b,strong{color:#1e2837;font-weight:620}
+.hero{padding:42px 0 28px}
+.hero p{max-width:710px;font-size:18px}
+.flex,.links{flex-wrap:wrap;gap:12px 22px;margin-top:20px;font-size:16px}
+button,input{cursor:pointer}
+button{color:inherit;border:0;background:none;font:inherit;padding:0}
+.cta{display:inline-block;background:var(--blue);color:white;padding:10px 17px;border-radius:8px;font-size:16px;font-weight:550;text-decoration:none}
+.cta:hover{background:#193e8d}
+figure{margin:0}
+.frame{position:relative;background:#141721;border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;height:auto}
+.bar{position:absolute;inset:auto 0 0;padding:24px 16px 12px;color:white;background:linear-gradient(transparent,#101419dd);font:14px monospace;gap:12px}
+.bar button{display:grid;place-items:center;width:34px;height:34px}
+.bar svg{width:20px;fill:currentColor}
+.bar input{min-width:30px;flex:1;accent-color:white}
+.frame:fullscreen{display:grid;align-items:center}
+.frame:fullscreen canvas{max-height:100vh;object-fit:contain}
+figcaption{color:#616976;font-size:14px;margin-top:6px}
+.gallery,.files{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.gallery canvas{border-radius:10px}
+section{margin:44px 0}
+section>p{max-width:740px}
+.file,.platform,.path{padding:18px;background:#eef2f8;border-radius:10px}
+.file h3{margin:0 0 6px;font-size:20px}
+.file p{margin:0}.file p+p{margin-top:14px}
+.guide{display:grid;grid-template-columns:220px minmax(0,1fr);gap:38px;align-items:start}
+aside{position:sticky;top:24px;border-left:2px solid var(--line);padding-left:16px}
+aside a{display:block;font-size:15px;padding:6px 0}
+article{margin-bottom:35px}
+article+article{padding-top:30px;border-top:1px solid var(--line)}
+ol{padding-left:23px}
+li{padding-left:5px}
+li::marker{font-weight:550;color:var(--blue)}
+code{font: .92em monospace;overflow-wrap:anywhere}
+.tabs{margin-top:16px;border-bottom:1px solid var(--line)}
+.tabs button{padding:8px 0;border-bottom:3px solid transparent}
+.tabs [aria-pressed=true]{color:var(--blue);border-color:currentColor}
+.platform,.path{margin:14px 0}
+.path span{display:block;font-size:15px;margin-top:6px;color:#4a586d}
+details{border-bottom:1px solid var(--line);padding:13px 0}
+summary{cursor:pointer;color:var(--blue);font-weight:550}
+details p{margin:12px 0 0}
+@media(max-width:760px){
+body{font-size:16px}
+.guide{display:block}
+aside{position:static;margin-bottom:28px;columns:2;column-gap:12px}
+aside a{break-inside:avoid}
+nav{gap:12px;font-size:14px}
+nav a:first-child{display:none}
+.hero{padding-top:30px}
+.hero p{font-size:16px}
+.frame canvas{aspect-ratio:1.5;object-fit:cover;object-position:65%}
+.bar{gap:6px;padding:22px 8px 6px;font-size:12px}
+.gallery{gap:10px}
+.files{grid-template-columns:1fr}
+footer{flex-wrap:wrap}
+}
+@media(max-width:480px){nav a:last-child{display:none}.logo{font-size:19px}.logo svg{width:23px}aside{columns:1}.gallery figcaption{font-size:12px}}
+</style>
+<header id="top"><a class="logo" href="#top"><svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M12 3H3v8m25-8h9v8M3 21v8h9m16 0h9v-8"/><circle cx="20" cy="16" r="7" fill="currentColor"/></svg>CamLink</a><nav><a href="#showcase">Showcase</a><a href="#downloads">Downloads</a><a href="#guide">Setup guide</a><a href="#help">FAQ</a></nav></header>
+<main>
+<div class="hero"><h1>Use your iPhone as a camera in Roblox Studio</h1>
+<p>With CamLink, you can move your phone around to film a scene in your game. Try walking past a building or slowly looking up at it. Studio saves the camera movement so you can play it back whenever you like.</p>
+<div class="flex"><a class="cta" href="#guide">How to set it up</a><a href="#downloads">Downloads</a></div></div>
+<figure id="showcase">
+<div class="frame" id="viewer">
+<canvas id="scene" width="1800" height="720" aria-label="Illustrated sunset over a pine forest and a fire lookout"></canvas>
+<div class="bar"><button id="play" aria-label="Play sample"><svg viewBox="0 0 20 20"><path d="M4 2L18 10 4 18Z"/></svg></button><span id="time">00:00</span><input id="seek" aria-label="Sample position in seconds" type="range" min="0" max="12" value="0" step=".01"><span>00:12</span><button id="full" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button></div></div>
+<figcaption>Sample animation while we get the video ready</figcaption></figure>
+<div class="gallery">
+<figure><canvas id="lake" width="1100" height="550" aria-label="Sample still of a blue mountain lake"></canvas><figcaption>Placeholder for a Studio screenshot</figcaption></figure>
+<figure><canvas id="dawn" width="1100" height="550" aria-label="Sample still of a lookout in morning fog"></canvas><figcaption>Placeholder for an iPhone screenshot</figcaption></figure>
+</div>
+<section id="downloads"><h2>Downloads</h2>
+<p>Save both files on your computer. You’ll also need Roblox Studio and iloader, linked below.</p>
+<div class="files"><div class="file"><h3>CamLink.lua</h3><p>This adds the CamLink button to Roblox Studio.</p><p><a class="cta" href="https://github.com/rquw/camlink/releases/latest/download/CamLink.lua" download>Download plugin ↓</a></p></div>
+<div class="file"><h3>CamLink.ipa</h3><p>This is the iPhone app. You’ll use iloader to put it on your phone.</p><p><a class="cta" href="https://github.com/rquw/camlink/releases/latest/download/CamLink.ipa" download>Download iPhone app ↓</a></p></div></div>
+<div class="links"><a href="https://create.roblox.com/docs/studio/setup">Get Roblox Studio ↗</a><a href="https://iloader.app/">Get iloader ↗</a><a href="https://github.com/nab138/iloader/releases/latest">Latest desktop release ↗</a></div>
+</section>
+<section id="guide"><h2>How to set up CamLink</h2>
+<div class="guide"><aside><a href="#prepare">Before you start</a><a href="#plugin">Studio plugin</a><a href="#iloader">Install iloader</a><a href="#ipa">Install the app</a><a href="#trust">Allow CamLink on iPhone</a><a href="#pair">Connect to Studio</a><a href="#record">Try recording</a><a href="#renew">Keep the app working</a><a href="#help">Troubleshooting</a></aside>
+<div>
+<article id="prepare"><h3>What you’ll need</h3>
+<p>Grab your iPhone, a Mac or Windows PC and a USB cable that can transfer files. Some cables only charge the phone. You’ll also need internet access and your Apple Account login.</p>
+<p>Already have the plugin? Skip ahead to <a href="#iloader">iloader</a>. If the app is on your phone but won’t open, go straight to <a href="#trust">Allow CamLink on iPhone</a>.</p></article>
+<article id="plugin"><h3>Add CamLink to Roblox Studio</h3><ol>
+<li>Open <a href="https://create.roblox.com/docs/studio/setup">Roblox Studio</a> and sign in. Open any project, or pick <b>Baseplate</b> for an empty one.</li>
+<li>Click <b>Plugins → Plugins Folder</b>. A folder will open on your computer. Leave it open and quit Studio.</li>
+<li>Find <code>CamLink.lua</code> in Downloads and drag it into that folder. That’s all you need to do with the file.</li>
+<li>Open your project again and click <b>Plugins → CamLink</b>. If you see <b>Get pairing code</b>, you’re all set on the computer side. Wait until the app is ready before clicking it.</li>
+</ol></article>
+<article id="iloader"><h3>Get iloader on your computer</h3>
+<p>iloader is a small program that installs the CamLink app on your iPhone. Choose the computer you’re using below.</p>
+<div class="tabs" role="group" aria-label="Computer platform"><button aria-pressed="true" aria-controls="mac">macOS</button><button aria-pressed="false" aria-controls="win">Windows</button></div>
+<div class="platform" id="mac"><p>Download the Mac version below. Open the <b>.dmg</b> file in Downloads, then drag iloader into <b>Applications</b>. Open it from there. This works on both Intel and Apple silicon Macs.</p><a class="cta" href="https://github.com/nab138/iloader/releases/latest/download/iloader-darwin-universal.dmg">Download for Mac ↓</a></div>
+<div class="platform" id="win" hidden><p><b>Windows x64</b></p><p>Install <a href="https://apple.co/ms">iTunes for Windows</a> first, as required by iloader. Open iTunes once and finish setup. Restart if prompted. Run the iloader EXE, follow the installer and open iloader from Start.</p><a class="cta" href="https://github.com/nab138/iloader/releases/latest/download/iloader-windows-x64.exe">Download for Windows ↓</a></div>
+<p>If the download doesn’t start, visit <a href="https://iloader.app/">iloader.app</a> and pick the desktop version for your computer.</p></article>
+<article id="ipa"><h3>Install the iPhone app</h3><ol>
+<li>Unlock your iPhone and plug it into your computer. If your Mac asks to connect to the phone, click <b>Allow</b>.</li>
+<li>If your iPhone asks <b>Trust This Computer?</b>, tap <b>Trust</b> and enter your passcode.</li>
+<li>Open iloader and click your iPhone in the device list. If it’s missing, <a href="#usb">try these checks</a>.</li>
+<li>Sign in with your Apple Account in the official iloader desktop app. Enter the verification code if asked. This lets Apple approve the app for your phone. You won’t need to give CamLink your password.</li>
+<li>Choose the option to import an IPA file. In the window that opens, go to Downloads and choose <b>CamLink.ipa</b>. Leave the file as it is. There’s no need to unzip it or install SideStore.</li>
+<li>Confirm the installation if asked. Keep your phone unlocked and plugged in until iloader says it’s done. If it asks to revoke a certificate, check before agreeing. That can stop other apps you’ve installed this way from opening.</li>
+</ol><p>Look for CamLink on your Home Screen or in the App Library. If you see <b>Untrusted Developer</b> when you tap it, the next step is for you.</p></article>
+<article id="trust"><h3>Allow CamLink on your iPhone</h3>
+<p>Open the <b>Settings</b> app on your iPhone and go here. You don’t need to set up a VPN.</p>
+<div class="path"><b>Settings → General → VPN &amp; Device Management</b>
+<span lang="de">Einstellungen → Allgemein → VPN und Geräteverwaltung</span></div>
+<ol><li>Look under <b>Developer App</b>. Tap the entry with the Apple Account you used in iloader. It might show your email address instead of “CamLink”.</li>
+<li>Make sure <b>CamLink</b> is listed there. Tap <b>Trust</b> followed by your account name, then confirm. If you see <b>Allow &amp; Restart</b>, tap it and follow the prompts. You may need to enter your passcode after your phone restarts.</li>
+<li>Try opening CamLink again. If it opens, you can skip straight to <a href="#pair">connecting to Studio</a>.</li></ol>
+<p><b>Does it say “Developer Mode Required”?</b></p>
+<p>Go to <b>Settings → Privacy &amp; Security</b>. Scroll down to <b>Developer Mode</b> and read the security notice. If you’re happy to enable it, switch it on and restart your phone. Unlock it, tap <b>Turn On</b> or <b>Enable</b> and enter your passcode. Then open CamLink again.</p></article>
+<article id="pair"><h3>Connect your phone to Studio</h3><ol>
+<li>Open CamLink on your phone. Allow camera access if asked so the app can track how you move. You can unplug the cable now. Keep both devices online.</li>
+<li>In Studio, open <b>Plugins → CamLink</b> and click <b>Get pairing code</b>. If Studio asks whether CamLink can connect to the internet, check that the prompt is for CamLink and click <b>Allow</b>.</li>
+<li>Type the six digits from Studio into the app. When Studio says <b>iPhone connected</b>, you’re ready to record.</li>
+</ol><p>Until you record, your phone simply shows what the Studio camera sees, and you keep moving the camera with your mouse. When you press record, your phone takes over from that exact view.</p>
+<details><summary>What does my phone see?</summary><p>CamLink sends a simplified version of nearby objects through its server so you can see your scene on your phone. If you’re working on a private project, set <b>World quality on the phone</b> to <b>Off</b> and use the built-in test scene instead.</p></details></article>
+<article id="record"><h3>Try a short recording</h3><ol>
+<li>Point the Studio camera at something in your game. A single block works fine. Hold your phone still and leave the settings as they are.</li>
+<li>Press the red record button, in the CamLink panel in Studio or in the app. After a 3-second countdown, slowly move your phone to the right for a few seconds, then press it again to stop.</li>
+<li>Look for your recording under <b>Takes</b>. Each recording is called a <b>take</b>. Click <b>Play</b> beside it to watch it in Studio.</li></ol>
+<p>CamLink saves where the camera moved. If you’d like a video file, use a screen recorder while the take plays.</p>
+<details><summary>How do I make the movement smoother?</summary><p>Turn up <b>Shake stabilizer</b> if the shot looks shaky. <b>Movement multiplier</b> sets how far the camera travels: at 1×, one meter with your phone is real-life size in Roblox (about 3.6 studs), and at 10× you can fly over a whole map. Pinch on the phone or use its zoom buttons to zoom.</p></details>
+<details><summary>Can I pause or change angles?</summary><p>Yes. Press <b>Pause</b>: the camera keeps following your phone but nothing is recorded. Move to the next angle (or move the Studio camera) and press <b>Resume</b>. You’ll get a cut between the two angles. Each take can hold three minutes of movement, excluding pauses.</p><p>Running out of room? Press and hold <b>Hold</b> in the app. The camera freezes and recording pauses, so you can walk somewhere comfortable. Let go and the shot carries on from the same view.</p></details>
+<details><summary>How do I play a take in my game?</summary><p>Select a part in Studio, then click <b>Add to prompt</b> next to the take. CamLink adds a script that plays the recording when someone uses the prompt. Press Play in Studio, walk up to the part and try it.</p><p>Every take is also saved in <b>ReplicatedStorage → CamLink → Sequences</b>, so you can play it from your own scripts. It can even move a part instead of the camera, like a drone.</p></details></article>
+<article id="renew"><h3>Keep the app working</h3><p>With a free Apple Account, Apple’s approval lasts seven days. Keep <b>CamLink.ipa</b> on your computer so you can <a href="#ipa">install it again with iloader</a> using the same account. A reminder on day six helps.</p>
+<p>If the week has already passed, the same steps work. You can leave the Studio plugin alone.</p></article>
+<article id="help"><h3>Need help?</h3>
+<details><summary>CamLink is missing from Studio</summary><p>Stop the playtest. Check the local Plugins folder for a single copy of CamLink.lua, restart all Studio windows, then open a place. Check Manage Plugins and the Output window for disabled plugins or startup errors.</p></details>
+<details id="usb"><summary>iloader can't see my phone</summary><p>Unlock it, reconnect with a known data cable and avoid hubs. Confirm it appears in Finder on Mac or iTunes on Windows. Complete the Trust prompt, then reopen iloader. See <a href="https://support.apple.com/en-us/108643">Apple's USB troubleshooting</a>.</p></details>
+<details><summary>Sign-in fails or shows an anisette error</summary><p>Check <a href="https://www.apple.com/support/systemstatus/">Apple System Status</a> and update iloader. For a 502 or 503, wait before retrying. In iloader, open View Logs and select Debug if needed. Remove account details, device identifiers, tokens and codes before sharing logs with <a href="https://github.com/nab138/iloader/issues">iloader support</a>.</p></details>
+<details><summary>Developer Mode or the profile is missing</summary><p>Confirm the app finished installing, try opening it once, then reopen Settings. Look for the account used to sign it. Managed devices may restrict development apps. Check with the device administrator or see <a href="https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device">Apple's Developer Mode guide</a>.</p></details>
+<details><summary>The pairing code expired</summary><p>Click <b>New code</b> in Studio and enter the fresh code once. If another phone is linked, use <b>Pair a different phone</b>. Closing the app completely ends the pairing, and Studio shows a new code right away. Repeated wrong guesses can lock pairing for 15 minutes.</p></details>
+<details><summary>Studio says “Used in another window”</summary><p>A pairing works in one Studio window at a time. Click <b>Use it here instead</b> in the window you want to use.</p></details>
+<details><summary>The phone connects but nothing moves</summary><p>Stay in Edit mode, keep CamLink open on your phone and press record. The camera only follows your phone while recording or paused. Check camera permission and try a well-lit room with visible detail. If the preview shows a test space, raise <b>World quality on the phone</b> from Off.</p></details>
+<details><summary>The camera slowly drifts away from where I am</summary><p>The phone tracks itself with its camera and motion sensors, which drift a little on long walks, more in dim rooms or with plain walls. When you notice it, press and hold <b>Hold</b>, step to the spot that matches the Studio view and let go.</p></details>
+<details><summary>Where can I check the instructions?</summary><p>See <a href="https://create.roblox.com/docs/studio/plugins">Studio plugins</a>, the <a href="https://github.com/nab138/iloader#how-to-use">iloader desktop README</a>, the <a href="https://docs.sidestore.io/docs/installation/install">iOS trust steps</a> in SideStore's guide and <a href="https://developer.apple.com/help/account/basics/about-your-developer-account/">Apple's free signing limits</a>. The SideStore VPN and refresh steps don't apply to this direct IPA install.</p></details>
+</article></div></div></section>
+</main><footer><span>CamLink · Guide updated 12 Dec 2026</span><a href="#top">Back to top ↑</a></footer>
+<script>
+function showHelp(){if(location.hash==='#usb')document.getElementById('usb').open=true}
+window.addEventListener('hashchange',showHelp);showHelp()
+const $=id=>document.getElementById(id);
+function platform(id){document.querySelectorAll('.tabs button').forEach(b=>{const panel=b.getAttribute('aria-controls');b.setAttribute('aria-pressed',panel===id);$(panel).hidden=panel!==id;b.onclick=()=>platform(panel)})}
+platform(/Win/.test(navigator.platform)?'win':'mac')
+</script>
+<script>
+function landscape(canvas,style){
+let seed=91+style*200,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),layers=[],c;
+function layer(speed){
+ const a=document.createElement('canvas');a.width=2200;a.height=920;c=a.getContext('2d');c.translate(200,100);layers.push([a,speed])
+}
+function poly(color,...p){c.fillStyle=color;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()}
+function line(color,w,...p){c.strokeStyle=color;c.lineWidth=w;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()}
+function fill(col,x,y,w,h){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function fade(a,b,...stops){let g=c.createLinearGradient(0,a,0,b);stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g}
+const dusk=style===1,sun=style===2?1010:dusk?1200:635;
+layer(0)
+fill(fade(-80,440,...(dusk?['#172848','#466a91','#a1b3cc','#ffccb0']:style===2?['#5d999a','#b8d5c7','#fae0aa','#ffb888']:['#766e90','#d68c87','#ffb576','#ffe8a6'])), -200,-100,2200,920)
+let glow=c.createRadialGradient(sun,226,52,sun,226,590);glow.addColorStop(0,dusk?'#ffeed644':'#ffe393bf');glow.addColorStop(1,'#ffb67200');fill(glow,-200,-100,2200,920);
+c.fillStyle='#fff5cd';c.beginPath();c.arc(sun,222,dusk?37:80,0,Math.PI*2);c.fill()
+for(let i=0;i<48;i++){let x=rand()*2100-150,y=rand()*260,w=rand()*340;poly('#fff1cf22',x,y,x+w*.4,y-rand()*12,x+w*.65,y-4,x+w,y+1,x+w*.2,y+4)}
+for(let i=0;i<8;i++){let x=835+rand()*184,y=97+rand()*95,s=4+rand()*9;line('#493843',2,x-s,y-3,x,y+2,x+s*.5,y-4,x+s,y-5)}
+const colors=dusk?['#8396b0','#526e91','#344e72','#203959','#17283f','#0a182e']:style===2?['#c5b395','#a29e82','#68847a','#456862','#21464a','#102e36']:['#e7996e','#cc6e58','#a54e4b','#71394a','#42273b','#201a2a']
+function pine(x,y,h,col){
+ fill(col,x-h*.014,y-h,h*.028,h);for(let n=0;n<6;n++){let top=y-h+n*h*.122,w=h*(.048+n*.021);poly(col,x,top,x-w,top+h*.29,x-w*.4,top+h*.255,x-w*.62,top+h*.31,x,top+h*.27,x+w,top+h*.3)}
+}
+for(let j=0;j<4;j++){
+ layer(5+j*8)
+ let y0=315+j*62,points=[],last=0;
+ for(let x=-210;x<=2050;x+=5){
+ let y=y0+Math.sin(x*.006+j*2)*42+Math.sin(x*.016+j*3)*16+Math.sin(x*.038+j)*6-Math.abs(x-760)*.1;
+ last=last*.89+(rand()-.5)*12;y+=last;points.push(x,y)
+ if(j>1)pine(x,y+5,rand()*(j===3?42:19),colors[j])
+ }
+ poly(colors[j],...points,2050,840,-210,840)
+ if(j<3){for(let i=10;i<points.length-42;i+=2){let x=points[i],y=points[i+1];if(y<points[i-1]&&y<points[i+3])poly('#732b4215',x,y,x+44,y+97,x+125,y+174,x+38,y+124)}}
+ fill(fade(y0-27,y0+100,'#ffdd9e00',dusk?'#aabde333':'#ffd89c66'),-200,y0-27,2200,240)
+}
+layer(40)
+fill(fade(495,740,...(dusk?['#daacaa','#576f9a','#243861']:['#ffd590','#d77c65','#60384b'])),-210,495,2220,340)
+for(let i=0;i<430;i++){let y=496+rand()*225;fill(i%3?'#fff5cd55':'#37243922',i%3?sun+(rand()-.5)*(y-390)*2:rand()*2000,y,rand()*65,rand()*3)}
+layer(62)
+for(let side of [-1,1]){
+ let points=[];for(let x=-210;x<2050;x+=6){let y=(dusk?755:645)-side*(x-850)*.208+Math.sin(x*.009)*19+rand()*6;points.push(x,y);pine(x,y+7,rand()*100+16,colors[4])}poly(colors[4],...points,2050,840,-210,840)
+}
+layer(91)
+let ink=colors[5]
+if(!dusk){
+ c.save();c.translate(style===2?814:1250,style===2?245:174);c.scale(style===2?1.32:1,style===2?1.32:1)
+ for(let s of [-1,1]){
+ line(ink,12,s*57,100,s*110,510)
+ for(let j=0;j<3;j++){let w=57+j*15,y=110+j*113;line(ink,6,-s*w,y,s*(w+15),y+113);line(ink,8,-w,y,w,y)}
+ }
+ fill(ink,-108,92,216,13);fill(ink,-78,0,156,94);fill('#a44a38',-77,46,117,43)
+ for(let i=0;i<6;i++)fill(i<4?'#ffe89b':'#eb9356',-72+i*25,6,21,35)
+ poly(ink,-110,1,-44,-38,55,-38,108,1);line('#d67643',4,-110,0,-44,-38,55,-38)
+ line(ink,5,39,-33,39,-102);line(ink,3,28,-85,53,-85);fill(ink,-61,-58,11,35)
+ for(let x=-106;x<=106;x+=21)fill(ink,x,64,3,30)
+ fill(ink,-107,62,214,4);line(ink,6,-94,106,-154,221,-70,220,-125,332)
+ for(let j=0;j<13;j++)fill(ink,-101-j*4.4,109+j*9,13,4)
+ c.restore()
+}
+let points=[]
+for(let x=-205;x<=2020;x+=7){let y=(dusk?820:745)-Math.max(0,x-670)*.32+Math.sin(x*.008)*25+rand()*10;points.push(x,y);if(x>1400||x<990)pine(x,y+12,rand()*140+20,ink)}
+poly(ink,...points,2020,840,-205,840)
+layer(145)
+for(let i=0;i<56;i++){let x=rand()*750-200;pine(x,815,(720-x)*(.38+rand()*.63),ink)}
+for(let i=0;i<26;i++)pine(1620+rand()*410,680,rand()*550+100,ink)
+const out=canvas.getContext('2d')
+return t=>{out.setTransform(canvas.width/1800,0,0,canvas.height/720,0,0)
+let f=Math.sin((t/12-.5)*Math.PI)
+for(let [a,s] of layers)out.drawImage(a,-200-s*f,-100+s*.095*Math.cos(t*.55))}
+}
+const render=landscape($('scene'),0);render(0);landscape($('lake'),1)(5);landscape($('dawn'),2)(8)
+let playing=false,t=0,last=0,frame;
+function draw(){render(t);$('seek').value=t;$('time').textContent='00:'+String(Math.floor(t)).padStart(2,'0')}
+function tick(now){if(now-last>=32){t=Math.min(12,t+(now-last)/1000);last=now;draw()}if(t>=12)toggle();else frame=requestAnimationFrame(tick)}
+function toggle(){playing=!playing;cancelAnimationFrame(frame);$('play').setAttribute('aria-label',playing?'Pause sample':'Play sample');$('play').querySelector('path').setAttribute('d',playing?'M4 3H8V17H4ZM12 3H16V17H12Z':'M4 2L18 10 4 18Z');if(playing){if(t>=12)t=0;last=performance.now();frame=requestAnimationFrame(tick)}}
+$('play').onclick=toggle;$('seek').oninput=e=>{t=+e.target.value;last=performance.now();draw()}
+if(!document.fullscreenEnabled)$('full').hidden=true;
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('viewer').requestFullscreen()
+</script></html>
