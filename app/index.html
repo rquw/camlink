@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>CamLink Web</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#111;color:#eee}
+#pair{max-width:360px;margin:12vh auto;padding:0 20px}
+h1{font-size:26px;margin:0 0 6px}
+p{color:#aaa;margin:0 0 18px}
+input{width:100%;font:600 28px monospace;letter-spacing:8px;text-align:center;padding:12px;border-radius:10px;border:1px solid #444;background:#1c1c1c;color:#fff}
+button{font:inherit;border:0;border-radius:999px;padding:12px 20px;background:#2a2a2a;color:#fff}
+#go{width:100%;margin-top:12px;background:#2456bd}
+#go:disabled{opacity:.4}
+#err{color:#ff7b7b;min-height:24px;margin-top:10px}
+#live{position:fixed;inset:0;display:none;flex-direction:column;justify-content:space-between;padding:16px;background:transparent}
+#top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;text-shadow:0 1px 3px #000}
+#bar{display:flex;justify-content:center;align-items:center;gap:22px;padding-bottom:12px}
+#rec{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:#e33;padding:0}
+#rec.on{border-radius:18px;transform:scale(.8)}
+.small{width:58px;height:58px;padding:0;font-size:12px;background:#000a}
+.small.on{background:#fc0;color:#000}
+.small:disabled{opacity:.3}
+#tag{padding:2px 8px;border-radius:6px;background:#000a}
+#tag.rec{background:#e33}#tag.paused{background:#fc0;color:#000}
+</style>
+<div id="pair">
+<h1>CamLink Web</h1>
+<p>Use your phone as the Roblox Studio camera, no app needed. Press <b>Get pairing code</b> in the Studio plugin and type it here.</p>
+<input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+<button id="go" disabled>Connect</button>
+<div id="err"></div>
+<p style="font-size:14px">Works in Chrome on Android with ARCore. iPhone browsers don't offer motion tracking yet, so on iPhone use the app.</p>
+</div>
+<div id="live">
+<div id="top"><span id="status">Connecting…</span><span id="tag">LIVE</span><button id="end" style="padding:6px 12px;font-size:14px;background:#000a">End</button></div>
+<div id="bar"><button class="small" id="hold" disabled>Hold</button><button id="rec" aria-label="Record"></button><button class="small" id="pause" disabled>Pause</button></div>
+</div>
+<script>
+const SERVER='wss://cam.132-226-199-122.sslip.io/phone'
+const $=id=>document.getElementById(id)
+let ws,xr,ref,resume=null,state={rec:false,paused:false},lastSend=0,n=0,pings={},rtt=null,closing=false
+
+$('code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);$('go').disabled=e.target.value.length!==6}
+$('go').onclick=async()=>{
+  $('err').textContent=''
+  if(!navigator.xr||!await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false)){
+    $('err').textContent='This browser has no motion tracking (WebXR AR). Use Chrome on an ARCore Android phone.';return}
+  try{
+    xr=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local'],optionalFeatures:['dom-overlay'],domOverlay:{root:$('live')}})
+  }catch(e){$('err').textContent='Camera/motion access was refused: '+e.message;return}
+  ref=await xr.requestReferenceSpace('local')
+  xr.addEventListener('end',stop)
+  $('pair').style.display='none';$('live').style.display='flex'
+  connect('code='+$('code').value)
+  xr.requestAnimationFrame(frame)
+}
+
+function connect(q){
+  ws=new WebSocket(SERVER+'?'+q)
+  ws.onmessage=e=>handle(JSON.parse(e.data))
+  ws.onclose=ev=>{
+    if(closing)return
+    if(!resume){$('err').textContent=ev.code===1006?'Code not found or expired.':'Disconnected.';xr&&xr.end();return}
+    $('status').textContent='Reconnecting…';setTimeout(()=>connect('resume='+resume),1500)
+  }
+}
+function send(o){ws&&ws.readyState===1&&ws.send(JSON.stringify(o))}
+function ev(e){send({t:'ev',e})}
+
+function handle(m){
+  if(m.t==='hello'){if(m.resume)resume=m.resume;studio(m.studio)}
+  else if(m.t==='studio')studio(m.on)
+  else if(m.t==='replaced'){resume=null;$('err').textContent='Another phone took over this pairing.';xr&&xr.end()}
+  else if(m.t==='state'){state.rec=!!m.rec;state.paused=!!m.paused;state.hold=!!m.hold;ui()}
+  else if(m.t==='a'&&pings[m.n]){const ms=performance.now()-pings[m.n];delete pings[m.n];rtt=rtt==null?ms:(rtt+ms)/2;studio(true)}
+}
+function studio(on){$('status').textContent=on?'Studio connected'+(rtt!=null?' · '+Math.round(rtt)+' ms':''):'Waiting for Studio…'}
+function ui(){
+  $('rec').classList.toggle('on',state.rec)
+  $('pause').disabled=$('hold').disabled=!state.rec
+  $('pause').textContent=state.paused?'Resume':'Pause';$('pause').classList.toggle('on',state.paused)
+  $('hold').classList.toggle('on',!!state.hold)
+  $('tag').textContent=state.rec?(state.paused||state.hold?'PAUSED':'REC'):'LIVE'
+  $('tag').className=state.rec?(state.paused||state.hold?'paused':'rec'):''
+}
+$('rec').onclick=()=>ev(state.rec?'stop':'start')
+$('pause').onclick=()=>ev(state.paused?'resume':'pause')
+$('hold').onpointerdown=()=>{ev('hold');$('hold').classList.add('on')}
+$('hold').onpointerup=$('hold').onpointercancel=()=>{ev('release');$('hold').classList.remove('on')}
+$('end').onclick=()=>xr&&xr.end()
+
+setInterval(()=>{n++;pings[n]=performance.now();send({t:'q',n,r:rtt?Math.round(rtt):0})},2000)
+
+function frame(t,f){
+  xr.requestAnimationFrame(frame)
+  const pose=f.getViewerPose(ref)
+  if(!pose||t-lastSend<33)return
+  lastSend=t
+  const p=pose.transform.position,o=pose.transform.orientation,r=v=>+v.toFixed(4)
+  send({t:'p',d:[r(t/1000),r(p.x),r(p.y),r(p.z),r(o.x),r(o.y),r(o.z),r(o.w)]})
+}
+
+function stop(){
+  closing=true;send({t:'bye'});setTimeout(()=>ws&&ws.close(),300)
+  xr=null;resume=null;$('live').style.display='none';$('pair').style.display='block'
+  setTimeout(()=>closing=false,400)
+}
+addEventListener('pagehide',()=>send({t:'bye'}))
+</script></html>
