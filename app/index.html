@@ -13,6 +13,7 @@ button{font:inherit;border:0;border-radius:999px;padding:12px 20px;background:#2
 #go{width:100%;margin-top:12px;background:#2456bd}
 #go:disabled{opacity:.4}
 #err{color:#ff7b7b;min-height:24px;margin-top:10px}
+#cam{position:fixed;inset:0;width:100vw;height:100vh;display:none;object-fit:cover}
 #live{position:fixed;inset:0;display:none;flex-direction:column;justify-content:space-between;padding:16px;background:transparent}
 #top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;text-shadow:0 1px 3px #000}
 #bar{display:flex;justify-content:center;align-items:center;gap:22px;padding-bottom:12px}
@@ -30,8 +31,10 @@ button{font:inherit;border:0;border-radius:999px;padding:12px 20px;background:#2
 <input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
 <button id="go" disabled>Connect</button>
 <div id="err"></div>
-<p style="font-size:14px">Works in Chrome on Android with ARCore. iPhone browsers don't offer motion tracking yet, so on iPhone use the app.</p>
+<p style="font-size:14px">Works on iPhone (Safari) and Android (Chrome). After connecting, move the phone around slowly for a few seconds so tracking can find its feet.</p>
+<p style="font-size:12px;color:#777">iPhone tracking uses the 8th Wall engine by Niantic Spatial, Inc. (<a style="color:#999" href="https://github.com/8thwall/engine/blob/main/LICENSE">license</a>).</p>
 </div>
+<canvas id="cam"></canvas>
 <div id="live">
 <div id="top"><span id="status">Connecting…</span><span id="tag">LIVE</span><button id="end" style="padding:6px 12px;font-size:14px;background:#000a">End</button></div>
 <div id="bar"><button class="small" id="hold" disabled>Hold</button><button id="rec" aria-label="Record"></button><button class="small" id="pause" disabled>Pause</button></div>
@@ -42,10 +45,14 @@ const $=id=>document.getElementById(id)
 let ws,xr,ref,resume=null,state={rec:false,paused:false},lastSend=0,n=0,pings={},rtt=null,closing=false
 
 $('code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);$('go').disabled=e.target.value.length!==6}
+let webxr=false,w8=false
+;(async()=>{
+  webxr=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false)
+  if(!webxr){const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js';sc.crossOrigin='anonymous';sc.dataset.preloadChunks='slam';document.head.appendChild(sc)}
+})()
 $('go').onclick=async()=>{
   $('err').textContent=''
-  if(!navigator.xr||!await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false)){
-    $('err').textContent='This browser has no motion tracking (WebXR AR). Use Chrome on an ARCore Android phone.';return}
+  if(!webxr)return start8w()
   try{
     xr=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local'],optionalFeatures:['dom-overlay'],domOverlay:{root:$('live')}})
   }catch(e){$('err').textContent='Camera/motion access was refused: '+e.message;return}
@@ -56,12 +63,32 @@ $('go').onclick=async()=>{
   xr.requestAnimationFrame(frame)
 }
 
+function start8w(){
+  if(!window.XR8){$('err').textContent='Still loading the tracker, try again in a moment.';return}
+  XR8.XrController.configure({scale:'absolute'})
+  XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(),XR8.XrController.pipelineModule(),{
+    name:'camlink',
+    onUpdate:({processCpuResult:r})=>{
+      const x=r&&r.reality;if(!x||!x.position||!x.rotation)return
+      const t=performance.now();if(t-lastSend<33)return;lastSend=t
+      const p=x.position,o=x.rotation,f=v=>+v.toFixed(4)
+      send({t:'p',d:[f(t/1000),f(p.x),f(p.y),f(p.z),f(o.x),f(o.y),f(o.z),f(o.w)]})
+    },
+    onCameraStatusChange:({status})=>{if(status==='failed'){$('err').textContent='Camera or motion access was refused.';stop()}},
+  }])
+  w8=true
+  $('cam').style.display='block';$('pair').style.display='none';$('live').style.display='flex'
+  XR8.run({canvas:$('cam'),allowedDevices:XR8.XrConfig.device().MOBILE})
+  connect('code='+$('code').value)
+}
+function endTracking(){if(w8){w8=false;XR8.stop();XR8.clearCameraPipelineModules();stop()}else if(xr)xr.end()}
+
 function connect(q){
   ws=new WebSocket(SERVER+'?'+q)
   ws.onmessage=e=>handle(JSON.parse(e.data))
   ws.onclose=ev=>{
     if(closing)return
-    if(!resume){$('err').textContent=ev.code===1006?'Code not found or expired.':'Disconnected.';xr&&xr.end();return}
+    if(!resume){$('err').textContent=ev.code===1006?'Code not found or expired.':'Disconnected.';endTracking();return}
     $('status').textContent='Reconnecting…';setTimeout(()=>connect('resume='+resume),1500)
   }
 }
@@ -71,7 +98,7 @@ function ev(e){send({t:'ev',e})}
 function handle(m){
   if(m.t==='hello'){if(m.resume)resume=m.resume;studio(m.studio)}
   else if(m.t==='studio')studio(m.on)
-  else if(m.t==='replaced'){resume=null;$('err').textContent='Another phone took over this pairing.';xr&&xr.end()}
+  else if(m.t==='replaced'){resume=null;$('err').textContent='Another phone took over this pairing.';endTracking()}
   else if(m.t==='state'){state.rec=!!m.rec;state.paused=!!m.paused;state.hold=!!m.hold;ui()}
   else if(m.t==='a'&&pings[m.n]){const ms=performance.now()-pings[m.n];delete pings[m.n];rtt=rtt==null?ms:(rtt+ms)/2;studio(true)}
 }
@@ -88,7 +115,7 @@ $('rec').onclick=()=>ev(state.rec?'stop':'start')
 $('pause').onclick=()=>ev(state.paused?'resume':'pause')
 $('hold').onpointerdown=()=>{ev('hold');$('hold').classList.add('on')}
 $('hold').onpointerup=$('hold').onpointercancel=()=>{ev('release');$('hold').classList.remove('on')}
-$('end').onclick=()=>xr&&xr.end()
+$('end').onclick=()=>endTracking()
 
 setInterval(()=>{n++;pings[n]=performance.now();send({t:'q',n,r:rtt?Math.round(rtt):0})},2000)
 
@@ -103,7 +130,7 @@ function frame(t,f){
 
 function stop(){
   closing=true;send({t:'bye'});setTimeout(()=>ws&&ws.close(),300)
-  xr=null;resume=null;$('live').style.display='none';$('pair').style.display='block'
+  xr=null;resume=null;$('cam').style.display='none';$('live').style.display='none';$('pair').style.display='block'
   setTimeout(()=>closing=false,400)
 }
 addEventListener('pagehide',()=>send({t:'bye'}))
