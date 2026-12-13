@@ -30,6 +30,8 @@ button{font:inherit;border:0;border-radius:999px;padding:12px 20px;background:#2
 <p>Use your phone as the Roblox Studio camera, no app needed. Press <b>Get pairing code</b> in the Studio plugin and type it here.</p>
 <input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
 <button id="go" disabled>Connect</button>
+<div id="fit" style="margin-top:14px;font-size:14px;display:flex;gap:8px;align-items:center"><span id="dot" style="width:10px;height:10px;border-radius:50%;background:#666;flex:none"></span><span id="fitText">Checking your device…</span></div>
+<p id="ios" style="display:none;font-size:14px;margin-top:10px">On iPhone, CamLink works best with the app. <a style="color:#7aa7ff" href="../#ipa">Get the installation steps here.</a></p>
 <div id="err"></div>
 <p style="font-size:14px">Works on iPhone (Safari) and Android (Chrome). After connecting, move the phone around slowly for a few seconds so tracking can find its feet.</p>
 <p style="font-size:12px;color:#777">iPhone tracking uses the 8th Wall engine by Niantic Spatial, Inc. (<a style="color:#999" href="https://github.com/8thwall/engine/blob/main/LICENSE">license</a>).</p>
@@ -48,6 +50,7 @@ $('code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)
 let webxr=false,w8=false
 ;(async()=>{
   webxr=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false)
+  fit()
   if(!webxr){const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js';sc.crossOrigin='anonymous';sc.dataset.preloadChunks='slam';document.head.appendChild(sc)}
 })()
 $('go').onclick=async()=>{
@@ -63,6 +66,16 @@ $('go').onclick=async()=>{
   xr.requestAnimationFrame(frame)
 }
 
+function fit(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+  const mobile=ios||/Android|Mobi/.test(navigator.userAgent)
+  const [c,t]=webxr?['#3c3','Should work perfectly with your device']
+    :ios?['#fc0','With your device, you might experience issues']
+    :mobile&&navigator.mediaDevices?['#f80','Your device is supported a little']
+    :['#e33','Will not work with your device']
+  $('dot').style.background=c;$('fitText').textContent=t
+  $('ios').style.display=ios?'block':'none'
+}
 function start8w(){
   if(!window.XR8){$('err').textContent='Still loading the tracker, try again in a moment.';return}
   XR8.XrController.configure({scale:'absolute'})
